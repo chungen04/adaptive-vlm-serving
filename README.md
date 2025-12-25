@@ -1,7 +1,6 @@
-# Research3
-Project Title: Efficient Serving of Vision Language Models via Traffic-Aware Token Reduction
+# Efficient Serving of Vision Language Models via Traffic-Aware Token Reduction
 
-Member: Chung-En Ho, Hao-Cheng Chang, Min Lu
+Authors: Chung-En Ho, Hao-Cheng Chang, Min Lu
 
 ## Setup Instructions
 
@@ -13,21 +12,16 @@ To better manage the dependencies, we use uv with pyproject.toml to install the 
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-If running on Georgia Tech PACE ICE cluster, since we have a small disk quota in the home directory, move the default uv cache directory to inside the scratch directory to avoid a Disk Quota Exceeded error during installation:
-
-```bash
-export UV_CACHE_DIR=scratch/.cache
-```
 After setting `uv`, you can clone the repository and install the dependencies:
 
 ```bash
-git clone --recurse-submodules https://github.gatech.edu/cs8803smr-f25/research3.git
+git clone --recurse-submodules https://github.com/chungen04/adaptive-vlm-serving.git
 ```
 ### vLLM Serving Virtual Environment
 To install and sync the dependencies, run:
 
 ```bash
-cd research3
+cd adaptive-vlm-serving
 MAX_JOBS=2 VLLM_USE_PRECOMPILED=1 uv sync
 ```
 
@@ -35,7 +29,7 @@ MAX_JOBS=2 VLLM_USE_PRECOMPILED=1 uv sync
 To install and sync the dependencies, run:
 
 ```bash
-cd research3/genai-bench
+cd adaptive-vlm-serving/genai-bench
 uv sync
 ```
 
@@ -43,13 +37,13 @@ uv sync
 To install and sync the dependencies, run:
 
 ```bash
-cd research3/similarity_compute
+cd adaptive-vlm-serving/similarity_compute
 uv sync
 ```
 
 ## Run Instruction
 ### Profiling
-A profiling step on the token-latency relation is needed in our method prior to serving. This step is currently done manually, and the token-latency relation is hard-coded into the vLLM API server (see `compute_token_budget_from_ttft_slo` in `vllm/examples/online_serving/disaggregated_encoder_dynamic_sizing/disagg_epd_proxy.py`). We already hard-coded the profiling result for 2xH100 node on PACE ICE cluster into the current code.
+A profiling step on the token-latency relation is needed in our method prior to serving. This step is currently done manually, and the token-latency relation is hard-coded into the vLLM API server (see `compute_token_budget_from_ttft_slo` in `vllm/examples/online_serving/disaggregated_encoder_dynamic_sizing/disagg_epd_proxy.py`). We already hard-coded the profiling result for 2xH100 node on Georgia Tech PACE ICE cluster into the current code.
 
 To collect the latency profiling data, we need to launch a vLLM server first. Request a GPU node using `slurm`:
 ```bash
@@ -57,7 +51,7 @@ srun --gres=gpu:H100:2 --mem 32768 --cpus-per-task=8 --time=4:00:00 -N 1 --pty /
 ```
 Then launch the vLLM server
 ```bash
-cd research3
+cd adaptive-vlm-serving
 export PYTHONPATH="$(pwd)/vllm:$PYTHONPATH"
 source .venv/bin/activate
 cd profiling
@@ -72,7 +66,7 @@ We have prepared a few random images under `profile_images`, and you can pass th
 Benchmarking latency for Multimodal Request...
 Model: Qwen/Qwen2.5-VL-3B-Instruct
 Endpoint: http://0.0.0.0:10003/v1/chat/completions
-Image File: /storage/ice1/9/1/cho322/research3/profiling/profile_images/1536-1536.png
+Image File: adaptive-vlm-serving/profiling/profile_images/1536-1536.png
 Latency: 0.4441 seconds
 data: {"id":"chatcmpl-7b26c404-75be-4be3-8ea3-3103e15dd184","object":"chat.completion.chunk","created":1765151873,"model":"Qwen/Qwen2.5-VL-3B-Instruct","choices":[{"index":0,"delta":{"content":"The","reasoning_content":null},"logprobs":null,"finish_reason":null,"token_ids":null}]}
 ```
@@ -160,7 +154,7 @@ The result will contain the following fields:
 To visualize all results for an experiment, run:
 
 ```bash
-cd research3
+cd adaptive-vlm-serving
 python cdf_plot.py "experiments/sharegpt4o_image_caption/demo"
 ```
 The result TTFT CDF figures will be saved in the same path.
@@ -169,7 +163,7 @@ The result TTFT CDF figures will be saved in the same path.
 To compute the similarity between the predictions and the references on a specific experiment result file, run:
 
 ```bash
-cd research3/similarity_compute
+cd adaptive-vlm-serving/similarity_compute
 source .venv/bin/activate
 python run.py --file_path "../experiments/sharegpt4o_image_caption/demo/Trace with Peak QPS_<trace file ID>.json"
 ```
